@@ -1,0 +1,307 @@
+\documentclass[aspectratio=169]{beamer}
+
+% --- Pakete & Encoding ---
+\usepackage[utf8]{inputenc}
+\usepackage[ngerman]{babel}
+\usepackage[T1]{fontenc}
+\usepackage{listings} % Für schönen Code
+\usepackage{xcolor}   % Für Farben
+\usepackage{tikz}     % Für Diagramme
+\usetikzlibrary{shapes.geometric, arrows, positioning}
+
+% --- Design: Madrid mit Beaver Farbschema ---
+\usetheme{Madrid}
+\usecolortheme{beaver}
+
+% ---  Definition der "script" Umgebung ---
+\lstnewenvironment{script}
+  {\lstset{backgroundcolor=\color{yellow!20}, frame=single, basicstyle=\ttfamily\tiny}}
+  {}
+
+% --- Code-Styling (Clean Look - Ohne blaue Balken) ---
+\definecolor{codegray}{rgb}{0.95,0.95,0.95}
+\definecolor{codeblue}{rgb}{0,0,0.6}
+\definecolor{codegreen}{rgb}{0,0.6,0}
+
+\lstset{
+    backgroundcolor=\color{codegray},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{codeblue}\bfseries,
+    basicstyle=\ttfamily\small,
+    breaklines=true,                 
+    showstringspaces=false,
+    frame=single,           
+    rulecolor=\color{black} 
+}
+
+% --- Metadaten ---
+\title[tex-pproc]{tex-pproc: Systemprogrammierung mit LaTeX}
+\subtitle{Ein Preprocessor für dynamische Inhalte mittels C-Pipes}
+\author{Ahmado}
+\institute[Uni]{Systemprogrammierung Projekt}
+\date{\today}
+
+\begin{document}
+
+% -------------------------------------------------------------------
+% Folie 1: Titel
+% -------------------------------------------------------------------
+\begin{frame}
+    \titlepage
+\end{frame}
+
+% -------------------------------------------------------------------
+% Folie 2: Motivation
+% -------------------------------------------------------------------
+\begin{frame}{Motivation: Statisch vs. Dynamisch}
+    \begin{columns}
+        \column{0.5\textwidth}
+        \textbf{Das Problem:}
+        \begin{itemize}
+            \item Standard-LaTeX ist statisch.
+            \item Keine aktuelle Uhrzeit beim Kompilieren.
+            \item Keine Shell-Befehle möglich.
+            \item Externe Daten müssen manuell kopiert werden.
+        \end{itemize}
+
+        \column{0.5\textwidth}
+        \textbf{Die Lösung: tex-pproc}
+        \begin{itemize}
+            \item Ein in C geschriebener Preprocessor.
+            \item Scannt nach \texttt{script}-Blöcken.
+            \item Führt Bash-Code im Hintergrund aus.
+            \item Ersetzt den Code durch das Ergebnis.
+        \end{itemize}
+    \end{columns}
+\end{frame}
+
+% -------------------------------------------------------------------
+% Folie 3: Features & Syntax
+% -------------------------------------------------------------------
+\begin{frame}[fragile]{Features \& Syntax}
+
+    % Punkt 1: Inline
+    \textbf{1. Inline-Befehle}
+    \vspace{0.1cm}
+    \begin{lstlisting}[language=TeX, basicstyle=\ttfamily\small]
+% Wir formatieren das Datum (Tag.Monat.Jahr Uhrzeit)
+Heute ist der \exec{date +"%d.%m.%Y %H:%M"}
+    \end{lstlisting}
+    
+    \vspace{0.5cm} 
+    
+    % Punkt 2: Script Block
+    \textbf{2. Variablen (Persistent)}
+    \vspace{0.1cm}
+    \begin{lstlisting}[language=bash, basicstyle=\ttfamily\small]
+\begin{script}
+ MY_NAME="Ahmado"
+\end{script}
+Hallo $MY_NAME
+    \end{lstlisting}
+    
+    \vspace{0.5cm} 
+    
+    % Punkt 3: Output
+    \textbf{3. Output} \\
+    Hallo \textbf{Ahmado}
+
+\end{frame}
+
+% -------------------------------------------------------------------
+% Folie 4: Architektur
+% -------------------------------------------------------------------
+\begin{frame}{Architektur \& System-Calls}
+    Das Programm nutzt klassische Unix-IPC (Inter-Process Communication):
+    
+    \vspace{0.5cm}
+    
+    \begin{enumerate}
+        \item \textbf{Regex-Parser:} Findet Code-Stellen in der .tex Datei.
+        \item \textbf{fork():} Spaltet das Programm in Eltern (C) und Kind (Bash).
+        \item \textbf{pipe():} Erstellt einen Datenkanal zwischen beiden.
+        \item \textbf{dup2():} Leitet STDOUT der Bash in unsere Pipe um.
+        \item \textbf{exec():} Führt die eigentliche Bash aus.
+    \end{enumerate}
+\end{frame}
+
+% -------------------------------------------------------------------
+% Folie 5: Phase 1 (Pipe Diagramm)
+% -------------------------------------------------------------------
+\begin{frame}{Phase 1: Vorbereitung \& Pipe Setup}
+    \begin{columns}
+        \column{0.4\textwidth}
+        \textbf{Der Systemaufruf \texttt{pipe()}}
+        \begin{itemize}
+            \item Erstellt einen unidirektionalen Datenkanal.
+            \item Wir erhalten zwei File Descriptors.
+            \item Nach \texttt{fork()} haben Eltern und Kind Zugriff.
+        \end{itemize}
+
+        \column{0.6\textwidth}
+        \centering
+        \resizebox{0.9\textwidth}{!}{%
+        \begin{tikzpicture}[
+            process/.style={rectangle, draw=black, fill=blue!10, minimum width=2cm, minimum height=3cm},
+            fd/.style={rectangle, draw=gray, fill=white, minimum width=1.5cm, minimum height=0.5cm, anchor=north},
+            pipe/.style={cylinder, shape border rotate=0, draw=black, aspect=0.2, fill=green!10, minimum width=3cm, minimum height=1cm}
+        ]
+            % Parent Process
+            \node[process] (parent) at (0,0) {};
+            \node[above] at (parent.north) {Parent (C)};
+            \node[fd] (p0) at (parent.north) [yshift=-0.5cm] {0: STDIN};
+            \node[fd] (p1) at (p0.south) {1: STDOUT};
+            \node[fd] (p2) at (p1.south) {fd[0] (Read)};
+            \node[fd] (p3) at (p2.south) {fd[1] (Write)};
+
+            % Child Process
+            \node[process] (child) at (6,0) {};
+            \node[above] at (child.north) {Child (Bash)};
+            \node[fd] (c0) at (child.north) [yshift=-0.5cm] {0: STDIN};
+            \node[fd] (c1) at (c0.south) {1: STDOUT};
+            \node[fd] (c2) at (c1.south) {fd[0] (Read)};
+            \node[fd] (c3) at (c2.south) {fd[1] (Write)};
+
+            % The Pipe
+            \node[pipe] (pipe) at (3, -3) {PIPE Buffer};
+
+            % Connections
+            \draw[->, thick, red] (p3.east) to[out=0,in=180] (pipe.west);
+            \draw[->, thick, blue] (pipe.east) to[out=0,in=180] (c2.west);
+        \end{tikzpicture}
+        }
+    \end{columns}
+\end{frame}
+
+% -------------------------------------------------------------------
+% Folie 6: Phase 2 (Dup2 Diagramm)
+% -------------------------------------------------------------------
+\begin{frame}{Phase 2: Redirection (dup2)}
+    \begin{columns}
+        \column{0.55\textwidth}
+        \centering
+        \resizebox{0.9\textwidth}{!}{%
+        \begin{tikzpicture}[
+            process/.style={rectangle, draw=black, fill=blue!10, minimum width=2.5cm, minimum height=3.5cm},
+            fd/.style={rectangle, draw=gray, fill=white, minimum width=2cm, minimum height=0.5cm},
+            pipe/.style={cylinder, shape border rotate=0, draw=black, aspect=0.2, fill=green!10, minimum width=3cm, minimum height=1cm}
+        ]
+            % Child Process
+            \node[process] (child) at (0,0) {};
+            \node[above] at (child.north) {Child Process (vor exec)};
+            
+            \node[fd] (std0) at (0, 1) {0: STDIN};
+            \node[fd] (std1) at (0, 0.4) {1: STDOUT}; 
+            \node[fd] (pipeW) at (0, -1) {fd[1] (Write)};
+
+            % Pipe
+            \node[pipe] (pipe) at (5, 0) {PIPE};
+
+            % Connections
+            \draw[->, dashed, gray] (std1.east) -- +(1,0) node[right] {Terminal};
+            \node[red, font=\huge] at (1.5, 0.4) {$\times$};
+
+            \draw[->, ultra thick, blue] (std1.east) to[out=0,in=130] (pipe.north west);
+            \draw[->, thick, blue] (pipeW.east) to[out=0,in=230] (pipe.south west);
+            
+            \node[align=left, font=\small] at (5, -2) {\texttt{dup2(fd[1], 1)}};
+        \end{tikzpicture}
+        }
+
+        \column{0.45\textwidth}
+        \textbf{Die Umleitung}
+        \begin{itemize}
+            \item \texttt{dup2(pipe, 1)} "verbiegt" den Standard-Ausgang.
+            \item Normalerweise geht STDOUT (1) zum Terminal.
+            \item Jetzt zeigt STDOUT direkt in die Pipe!
+            \item Jeder \texttt{printf} im Kind landet im Eltern-Prozess.
+        \end{itemize}
+    \end{columns}
+\end{frame}
+
+% -------------------------------------------------------------------
+% Folie 7: Phase 3 (Cleanup Diagramm)
+% -------------------------------------------------------------------
+\begin{frame}{Phase 3: Natürliches EOF \& Aufräumen}
+    \begin{columns}
+        \column{0.5\textwidth}
+        \textbf{Warum kein Deadlock?}
+        \begin{itemize}
+            \item Wichtig: Alle Schreib-Enden müssen geschlossen werden.
+            \item Wenn das letzte Schreib-Ende zugeht, sendet der Kernel \textbf{EOF}.
+            \item C-Programm liest bis EOF und macht weiter.
+        \end{itemize}
+
+        \column{0.5\textwidth}
+        \centering
+        \resizebox{0.9\textwidth}{!}{%
+        \begin{tikzpicture}[
+            process/.style={rectangle, draw=black, fill=gray!10, minimum width=2cm, minimum height=2.5cm},
+            fd/.style={rectangle, draw=gray, fill=white, minimum width=1.5cm, minimum height=0.5cm},
+            cross/.style={red, ultra thick}
+        ]
+            % Parent
+            \node[process] (parent) at (0,0) {};
+            \node[above] at (parent.north) {Parent};
+            \node[fd] (pW) at (0, -0.5) {fd[1]};
+            \draw[cross] (pW.south west) -- (pW.north east);
+            \draw[cross] (pW.north west) -- (pW.south east);
+            \node[below] at (pW.south) {\tiny (Closed)};
+
+            % Child
+            \node[process] (child) at (4,0) {};
+            \node[above] at (child.north) {Child};
+            \node[fd] (cR) at (4, -0.5) {fd[0]};
+            \draw[cross] (cR.south west) -- (cR.north east);
+            \draw[cross] (cR.north west) -- (cR.south east);
+            \node[below] at (cR.south) {\tiny (Closed)};
+
+            % Pipe
+            \node[cylinder, shape border rotate=0, draw=black, aspect=0.2, fill=gray!30, minimum width=2cm, minimum height=0.8cm] (pipe) at (2, -2) {Pipe};
+
+            % Arrow
+            \draw[->, dashed] (pipe.north) -- (parent.south) node[midway, right] {EOF lesen};
+        \end{tikzpicture}
+        }
+    \end{columns}
+\end{frame}
+
+% -------------------------------------------------------------------
+% Folie 8: Demo (Echte Zeit)
+% -------------------------------------------------------------------
+\begin{frame}[fragile]{Live Demo: Input vs. Output}
+    \begin{columns}
+        \column{0.45\textwidth}
+        \textbf{Eingabe (LaTeX Quellcode):}
+\begin{lstlisting}[language=bash, basicstyle=\tiny\ttfamily]
+\begin{script}
+ USER="Ahmado"
+ DATE=$(date +%H:%M)
+ echo "User $USER um $DATE"
+\end{script}
+\end{lstlisting}
+
+        \column{0.1\textwidth}
+        \centering $\to$
+        
+        \column{0.45\textwidth}
+        \textbf{Ergebnis (Echtzeit):}
+        
+        \vspace{0.5cm}
+        % Das hier wird beim Ausführen durch die echte Zeit ersetzt:
+        User Ahmado um \exec{date +%H:%M}
+    \end{columns}
+\end{frame}
+
+% -------------------------------------------------------------------
+% Folie 9: Ende
+% -------------------------------------------------------------------
+\begin{frame}
+    \centering
+    \Huge \textbf{Vielen Dank!}
+    
+    \vspace{1cm}
+    \large Fragen zum Code oder zu Pipes?
+\end{frame}
+
+\end{document}

@@ -1,0 +1,49 @@
+# 1. Von Autotools generierte Skripte und Caches
+/configure
+/aclocal.m4
+/autom4te.cache/
+/compile
+/depcomp
+/install-sh
+/missing
+/configure~
+
+# 2. Von ./configure generierte Dateien
+/config.log
+/config.status
+/Makefile
+/Makefile.in
+/src/Makefile
+/src/Makefile.in
+
+# 3. Von 'make' kompilierte Dateien (Objekte, Abhängigkeiten)
+*.o
+*.Po
+.deps/
+/src/.deps/
+
+# 4. Die finale ausführbare Datei (mein Programm)
+/src/tex-pproc
+
+# 5. Allgemeine Backup-Dateien
+*~
+*.swp
+
+# Ignoriere generierte Ausgabedateien
+/output/
+*.pdf
+*.out
+*.log
+*.aux
+*.a
+
+# --- Fehlende Beamer-Dateien (Wichtig für Präsentationen) ---
+*.nav
+*.snm
+*.toc
+*.vrb
+
+# --- Generierte Tex-Datei (Output) ---
+# aber NICHT die Datei, die mein Programm erstellt:
+presentation_output.tex
+output.tex

@@ -1,0 +1,25 @@
+heute ist der 04.11.25
+Ich versuche beim lesen einer Datei bestimmte zeie weg zulassen und nich mit kopieren
+mal schauen ob ich heute es hin bekomme
+
+ich teste gleich das ding mit code skript weg zulassen und schau ob es das tut
+
+
+\begin{script}
+hier soll nichts mitkopiert werden aber das wird ersetzt
+ls -l
+echo Moin Meister
+\end{script}
+
+
+Hier schreibe ich ganz normal wieder ...
+
+
+Vorsicht jetzt kommt ein code-skript
+
+\begin{script}
+hier soll nichts mitkopiert werden aber das wird ersetzt
+vim ausgabe.txt 
+echo "ich bin so froh dass, das hier funtkioniert" >> ausgabe.txt
+
+\end{script}

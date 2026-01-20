@@ -1,0 +1,57 @@
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\title{Test-Decument (Enhanced with tex-pproc)}
+\author{Ahmado}
+
+\begin{document}
+\maketitle
+
+% --- 1. Variablen definieren ---
+% --- mit bash script ---
+\begin{script}
+# globale Variablen werden hier definiert
+MY_NAME="Ahmado"
+PROJECT="Tex-Pproc"
+STATUS="Erfolgreich"
+echo "Willkommen zur tec-pproc"
+\end{script}
+
+% --- 2. Variablen definieren ---
+% --- mit exec{..}  inline ---
+
+\exec{HOME_DIR=$HOME}
+Mein Home-Verzeichnis ist: $HOME_DIR
+
+% --- mit $ ( ... ) ---
+$(INT_1=5)
+$(INT_2=15)
+
+
+
+
+\section{Variablen-Test}
+
+% Hier testen wird die Kurzform ($ VAR) getestet:
+Dies ist ein Test für den User \textbf{$MY_NAME}. \\
+
+Das Projekt $PROJECT hat den Status: \textit{$STATUS}. \\
+
+\section{Vergleich mit Inline-Befehl}
+Zum Vergleich, hier ist das Datum mit der exec-Syntax: \exec{date}.
+
+\section{Vergleich mit Dollar ( ... ) und Dollar  ... } 
+\begin{verbatim}
+Int x = $INT_1;
+Int y = $INT_2;
+Int sum = x + y;
+
+printf ("sum is %d", sum);
+
+OUTPUT:  $(echo $((INT_1 + INT_2)))
+\end{verbatim}
+
+$(echo "Das hat super geklappt")
+\exec{echo "Auf wiedersehen $MY_NAME !" }
+
+
+\end{document}
